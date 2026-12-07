@@ -14,6 +14,7 @@ import { Route as AccountsRouteImport } from './routes/accounts'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as CompanyPaymentsRouteImport } from './routes/company-payments'
 import { Route as InvoicesRouteImport } from './routes/invoices'
+import { Route as ItemCardRouteImport } from './routes/item-card'
 import { Route as ItemsRouteImport } from './routes/items'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as PaymentsRouteImport } from './routes/payments'
@@ -74,6 +75,11 @@ const CompanyPaymentsRoute = CompanyPaymentsRouteImport.update({
 const InvoicesRoute = InvoicesRouteImport.update({
   id: '/invoices',
   path: '/invoices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItemCardRoute = ItemCardRouteImport.update({
+  id: '/item-card',
+  path: '/item-card',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ItemsRoute = ItemsRouteImport.update({
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AnalyticsRouteWithChildren
   '/company-payments': typeof CompanyPaymentsRouteWithChildren
   '/invoices': typeof InvoicesRoute
+  '/item-card': typeof ItemCardRoute
   '/items': typeof ItemsRouteWithChildren
   '/more': typeof MoreRoute
   '/payments': typeof PaymentsRoute
@@ -309,6 +316,7 @@ export interface FileRoutesByTo {
   '/accounts': typeof AccountsRouteWithChildren
   '/company-payments': typeof CompanyPaymentsRouteWithChildren
   '/invoices': typeof InvoicesRoute
+  '/item-card': typeof ItemCardRoute
   '/items': typeof ItemsRouteWithChildren
   '/more': typeof MoreRoute
   '/payments': typeof PaymentsRoute
@@ -352,6 +360,7 @@ export interface FileRoutesById {
   '/analytics': typeof AnalyticsRouteWithChildren
   '/company-payments': typeof CompanyPaymentsRouteWithChildren
   '/invoices': typeof InvoicesRoute
+  '/item-card': typeof ItemCardRoute
   '/items': typeof ItemsRouteWithChildren
   '/more': typeof MoreRoute
   '/payments': typeof PaymentsRoute
@@ -397,6 +406,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/company-payments'
     | '/invoices'
+    | '/item-card'
     | '/items'
     | '/more'
     | '/payments'
@@ -439,6 +449,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/company-payments'
     | '/invoices'
+    | '/item-card'
     | '/items'
     | '/more'
     | '/payments'
@@ -481,6 +492,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/company-payments'
     | '/invoices'
+    | '/item-card'
     | '/items'
     | '/more'
     | '/payments'
@@ -525,6 +537,7 @@ export interface RootRouteChildren {
   AnalyticsRoute: typeof AnalyticsRouteWithChildren
   CompanyPaymentsRoute: typeof CompanyPaymentsRouteWithChildren
   InvoicesRoute: typeof InvoicesRoute
+  ItemCardRoute: typeof ItemCardRoute
   ItemsRoute: typeof ItemsRouteWithChildren
   MoreRoute: typeof MoreRoute
   PaymentsRoute: typeof PaymentsRoute
@@ -571,6 +584,13 @@ declare module '@tanstack/react-router' {
       path: '/invoices'
       fullPath: '/invoices'
       preLoaderRoute: typeof InvoicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/item-card': {
+      id: '/item-card'
+      path: '/item-card'
+      fullPath: '/item-card'
+      preLoaderRoute: typeof ItemCardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/items': {
@@ -975,6 +995,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyticsRoute: AnalyticsRouteWithChildren,
   CompanyPaymentsRoute: CompanyPaymentsRouteWithChildren,
   InvoicesRoute: InvoicesRoute,
+  ItemCardRoute: ItemCardRoute,
   ItemsRoute: ItemsRouteWithChildren,
   MoreRoute: MoreRoute,
   PaymentsRoute: PaymentsRoute,
