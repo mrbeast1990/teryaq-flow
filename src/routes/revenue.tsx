@@ -64,18 +64,6 @@ function formatMoney(value: number) {
   });
 }
 
-function formatShortDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("ar-LY", { timeZone: "Africa/Tripoli" });
-}
-
-function formatMovementDateTime(movement: RevenueMovementRow) {
-  const date = formatShortDate(movement.movementDate);
-  const time = movement.movementHasRealTime ? formatMovementTime(movement.movementCreatedAt) : null;
-  return time ? `${date} ${time}` : date;
-}
-
 function isSalesInvoiceMovement(movement: RevenueMovementRow) {
   const source = movement.revenueSource || "";
   const type = movement.movementType || "";
@@ -385,28 +373,20 @@ function RevenuePage() {
                     {selectedSource.movements.map((movement) => {
                       const canOpenInvoice = isSalesInvoiceMovement(movement);
                       const isHighlighted = highlightedInvoiceKey === `${movement.movementNo}-${movement.invoiceNo}`;
+                      const time = movement.movementHasRealTime ? formatMovementTime(movement.movementCreatedAt) : null;
                       const cardContent = (
                         <>
-                          <div className="flex min-w-0 flex-1 items-start gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                              <Receipt className="h-4 w-4" />
+                          <div className="min-w-0 flex-1 text-xs leading-5 text-muted-foreground">
+                            <div className="flex flex-wrap items-baseline gap-x-2">
+                              <span className="break-words text-sm font-extrabold text-foreground">{movement.movementType}</span>
+                              {time && <span className="whitespace-nowrap">{time}</span>}
                             </div>
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="text-sm font-extrabold leading-6 text-foreground break-words">
-                                {movement.movementType} | {formatMovementDateTime(movement)}
-                              </div>
-                              <div className="text-xs leading-5 text-muted-foreground break-words">
-                                العميل: {movement.customerName || "غير محدد"}
-                              </div>
-                              <div className="text-xs leading-5 text-muted-foreground break-words">
-                                رقم الحركة: {movement.movementNo} | رقم الفاتورة: {movement.invoiceNo || "-"}
-                              </div>
-                              <div className="text-[11px] leading-5 text-muted-foreground break-words">
-                                {movement.paymentMethod || "غير محدد"} · {formatShortDate(movement.movementDate)}
-                              </div>
-                            </div>
+                            <div className="break-words">{movement.customerName || "غير محدد"}</div>
+                            {movement.invoiceNo && String(movement.invoiceNo) !== "0" ? (
+                              <div>فاتورة <bdi dir="ltr">#{movement.invoiceNo}</bdi></div>
+                            ) : null}
                           </div>
-                          <div className="flex shrink-0 flex-col items-end gap-2">
+                          <div className="flex shrink-0 flex-col items-end gap-1">
                             <span className="text-sm font-extrabold text-foreground">{formatMoney(movement.amount)}</span>
                             {canOpenInvoice ? <span className="text-[11px] font-bold text-primary">عرض الفاتورة</span> : null}
                           </div>
@@ -418,7 +398,7 @@ function RevenuePage() {
                           key={`${movement.movementNo}-${movement.invoiceNo}-${movement.amount}`}
                           type="button"
                           onClick={() => openInvoiceModal({ invoiceNo: String(movement.invoiceNo), movementNo: String(movement.movementNo) })}
-                          className={`card-surface flex w-full items-start justify-between gap-3 p-3 text-right transition active:scale-[0.99] ${
+                          className={`card-surface flex w-full items-center justify-between gap-2 px-3 py-2 text-right transition active:scale-[0.99] ${
                             isHighlighted ? "bg-primary/10 ring-2 ring-primary/30" : ""
                           }`}
                         >
@@ -427,7 +407,7 @@ function RevenuePage() {
                       ) : (
                         <article
                           key={`${movement.movementNo}-${movement.invoiceNo}-${movement.amount}`}
-                          className={`card-surface flex items-start justify-between gap-3 p-3 ${isHighlighted ? "bg-primary/10 ring-2 ring-primary/30" : ""}`}
+                          className={`card-surface flex items-center justify-between gap-2 px-3 py-2 ${isHighlighted ? "bg-primary/10 ring-2 ring-primary/30" : ""}`}
                         >
                           {cardContent}
                         </article>
