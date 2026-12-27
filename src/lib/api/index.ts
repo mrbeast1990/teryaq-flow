@@ -95,6 +95,9 @@ export interface RevenueMovementRow {
   movementNo: number | string;
   invoiceNo: number | string;
   movementDate: string;
+  movementCreatedAt?: string | null;
+  movementHasRealTime?: number | boolean | null;
+  movementDateTimeSource?: string | null;
   movementType: string;
   customerName: string;
   sellerId: number | string;

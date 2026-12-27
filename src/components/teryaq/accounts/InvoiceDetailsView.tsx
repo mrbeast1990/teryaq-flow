@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatMovementTime } from "@/lib/revenueTime";
 import { ArrowRight, Barcode, Calendar, Clock, Printer, Receipt, User } from "lucide-react";
 import { ActionButton } from "@/components/teryaq/ActionButton";
 import { ErrorState, LoadingState } from "@/components/teryaq/States";
@@ -41,23 +42,6 @@ function formatDate(value?: string | null) {
   return date.toLocaleDateString("ar-LY");
 }
 
-function formatTime(value?: string | null) {
-  if (!value) return null;
-  const sqlDateTime = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
-  let date: Date;
-  if (sqlDateTime) {
-    const [, year, month, day, hour, minute] = sqlDateTime;
-    date = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute));
-  } else {
-    date = new Date(value);
-  }
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleTimeString("ar-LY", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
 export function InvoiceDetailsView({ type, movementNo, onBack, displayMovementNo, transactionDateTime, transactionDateTimeSource }: Props) {
   const query = useQuery({
     queryKey: ["accounts", "invoice", type, movementNo],
@@ -98,7 +82,7 @@ export function InvoiceDetailsView({ type, movementNo, onBack, displayMovementNo
   }
 
   const invoiceDate = formatDate(header.date);
-  const movementTime = formatTime(transactionDateTime);
+  const movementTime = formatMovementTime(transactionDateTime);
   const partyLabel = type === "sales" ? "الزبون" : "المورد";
   const invoiceTitle = type === "sales" ? "فاتورة مبيعات" : "فاتورة مشتريات";
 

@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/teryaq/PageHeader";
 import { StatusBadge } from "@/components/teryaq/StatusBadge";
 import { ErrorState, LoadingState } from "@/components/teryaq/States";
 import { InvoiceDetailsView } from "@/components/teryaq/accounts/InvoiceDetailsView";
+import { formatMovementTime } from "@/lib/revenueTime";
 import {
   API_BASE_URL,
   ApiError,
@@ -66,17 +67,13 @@ function formatMoney(value: number) {
 function formatShortDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("ar-LY");
+  return date.toLocaleDateString("ar-LY", { timeZone: "Africa/Tripoli" });
 }
 
-function formatMovementDateTime(value: string) {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return `${date.toLocaleDateString("ar-LY")} ${date.toLocaleTimeString("ar-LY", {
-    hour: "2-digit",
-    minute: "2-digit",
-  })}`;
+function formatMovementDateTime(movement: RevenueMovementRow) {
+  const date = formatShortDate(movement.movementDate);
+  const time = movement.movementHasRealTime ? formatMovementTime(movement.movementCreatedAt) : null;
+  return time ? `${date} ${time}` : date;
 }
 
 function isSalesInvoiceMovement(movement: RevenueMovementRow) {
@@ -396,7 +393,7 @@ function RevenuePage() {
                             </div>
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="text-sm font-extrabold leading-6 text-foreground break-words">
-                                {movement.movementType} | {formatMovementDateTime(movement.movementDate)}
+                                {movement.movementType} | {formatMovementDateTime(movement)}
                               </div>
                               <div className="text-xs leading-5 text-muted-foreground break-words">
                                 العميل: {movement.customerName || "غير محدد"}
