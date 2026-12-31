@@ -107,9 +107,18 @@ async function atomic(file: string, records: CatalogItem[]) {
   }
 }
 
+function catalogRoot() {
+  return process.env["STORE_CATALOG_STORAGE_PATH"] ||
+    (process.env["NODE_ENV"] === "development" ? path.resolve(".data/store-catalog-dev") : "");
+}
+
+export function readStoreCatalog(root = catalogRoot()) {
+  if (!path.isAbsolute(root)) throw new Error("Catalog storage not configured");
+  return read(path.join(root, "catalog.json"));
+}
+
 export function createCatalogHandler(
-  root = process.env["STORE_CATALOG_STORAGE_PATH"] ||
-    (process.env["NODE_ENV"] === "development" ? path.resolve(".data/store-catalog-dev") : ""),
+  root = catalogRoot(),
   credentials = process.env["STORE_CATALOG_ADMINS"] || "",
 ) {
   return async (request: Request): Promise<Response> => {

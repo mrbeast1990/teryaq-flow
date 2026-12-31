@@ -1,5 +1,6 @@
 import "./lib/error-capture";
 import { handleCatalogRequest } from "./lib/storeCatalog.server";
+import { handleStoreApiRequest } from "./lib/storeApi.server";
 
 import { handleCompanyPaymentsRequest } from "./lib/companyPaymentsHandler.server";
 import { handleAccountDirectoryRequest } from "./lib/accountDirectoryHandler.server";
@@ -52,6 +53,8 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const url = new URL(request.url);
+      if (url.pathname === "/api/store/v1" || url.pathname.startsWith("/api/store/v1/"))
+        return handleStoreApiRequest(request);
       if (url.pathname === "/_flow/accounts") return await handleAccountDirectoryRequest(request);
       if (url.pathname === "/api/store/catalog" || url.pathname.startsWith("/api/store/catalog/"))
         return handleCatalogRequest(request);
