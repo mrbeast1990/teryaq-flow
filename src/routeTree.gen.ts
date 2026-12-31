@@ -21,6 +21,7 @@ import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as ProfitReportsRouteImport } from './routes/profit-reports'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as RevenueRouteImport } from './routes/revenue'
+import { Route as StoreCatalogRouteImport } from './routes/store-catalog'
 import { Route as TradingRouteImport } from './routes/trading'
 import { Route as AnalyticsIndexRouteImport } from './routes/analytics/index'
 import { Route as AnalyticsAlertsRouteImport } from './routes/analytics/alerts'
@@ -110,6 +111,11 @@ const ReportsRoute = ReportsRouteImport.update({
 const RevenueRoute = RevenueRouteImport.update({
   id: '/revenue',
   path: '/revenue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoreCatalogRoute = StoreCatalogRouteImport.update({
+  id: '/store-catalog',
+  path: '/store-catalog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TradingRoute = TradingRouteImport.update({
@@ -280,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/profit-reports': typeof ProfitReportsRouteWithChildren
   '/reports': typeof ReportsRouteWithChildren
   '/revenue': typeof RevenueRoute
+  '/store-catalog': typeof StoreCatalogRoute
   '/trading': typeof TradingRouteWithChildren
   '/analytics/alerts': typeof AnalyticsAlertsRoute
   '/analytics/compare': typeof AnalyticsCompareRoute
@@ -323,6 +330,7 @@ export interface FileRoutesByTo {
   '/profit-reports': typeof ProfitReportsRouteWithChildren
   '/reports': typeof ReportsRouteWithChildren
   '/revenue': typeof RevenueRoute
+  '/store-catalog': typeof StoreCatalogRoute
   '/analytics/alerts': typeof AnalyticsAlertsRoute
   '/analytics/compare': typeof AnalyticsCompareRoute
   '/analytics/item-profit': typeof AnalyticsItemProfitRoute
@@ -367,6 +375,7 @@ export interface FileRoutesById {
   '/profit-reports': typeof ProfitReportsRouteWithChildren
   '/reports': typeof ReportsRouteWithChildren
   '/revenue': typeof RevenueRoute
+  '/store-catalog': typeof StoreCatalogRoute
   '/trading': typeof TradingRouteWithChildren
   '/analytics/alerts': typeof AnalyticsAlertsRoute
   '/analytics/compare': typeof AnalyticsCompareRoute
@@ -413,6 +422,7 @@ export interface FileRouteTypes {
     | '/profit-reports'
     | '/reports'
     | '/revenue'
+    | '/store-catalog'
     | '/trading'
     | '/analytics/alerts'
     | '/analytics/compare'
@@ -456,6 +466,7 @@ export interface FileRouteTypes {
     | '/profit-reports'
     | '/reports'
     | '/revenue'
+    | '/store-catalog'
     | '/analytics/alerts'
     | '/analytics/compare'
     | '/analytics/item-profit'
@@ -499,6 +510,7 @@ export interface FileRouteTypes {
     | '/profit-reports'
     | '/reports'
     | '/revenue'
+    | '/store-catalog'
     | '/trading'
     | '/analytics/alerts'
     | '/analytics/compare'
@@ -544,6 +556,7 @@ export interface RootRouteChildren {
   ProfitReportsRoute: typeof ProfitReportsRouteWithChildren
   ReportsRoute: typeof ReportsRouteWithChildren
   RevenueRoute: typeof RevenueRoute
+  StoreCatalogRoute: typeof StoreCatalogRoute
   TradingRoute: typeof TradingRouteWithChildren
   SettingsConnectionRoute: typeof SettingsConnectionRoute
   SettingsPrintRoute: typeof SettingsPrintRoute
@@ -633,6 +646,13 @@ declare module '@tanstack/react-router' {
       path: '/revenue'
       fullPath: '/revenue'
       preLoaderRoute: typeof RevenueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/store-catalog': {
+      id: '/store-catalog'
+      path: '/store-catalog'
+      fullPath: '/store-catalog'
+      preLoaderRoute: typeof StoreCatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/trading': {
@@ -1002,6 +1022,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfitReportsRoute: ProfitReportsRouteWithChildren,
   ReportsRoute: ReportsRouteWithChildren,
   RevenueRoute: RevenueRoute,
+  StoreCatalogRoute: StoreCatalogRoute,
   TradingRoute: TradingRouteWithChildren,
   SettingsConnectionRoute: SettingsConnectionRoute,
   SettingsPrintRoute: SettingsPrintRoute,
