@@ -5,12 +5,25 @@ import { z } from "zod";
 
 const name = z.string().trim().min(1).max(200);
 const price = z.number().finite().nonnegative().nullable();
+export const storeCategories = {
+  cosmetics: "الكوزمتك",
+  baby_supplies: "مستلزمات الأطفال",
+  vitamins_supplements: "الفيتامينات والمكملات",
+} as const;
+const managedFields = {
+  usage_instructions: z.string().trim().max(5000).optional(),
+  image_refs: z
+    .array(z.string().regex(/^products\/[a-f0-9]{32}\.(?:jpg|png|webp)$/))
+    .max(8)
+    .refine((refs) => new Set(refs).size === refs.length)
+    .optional(),
+};
 const identity = z.object({
   item_no: z.number().int().positive().safe(),
   internal_item_name: name,
   reference_price: price.default(null),
 });
-const fields = z.object({
+const legacyFields = z.object({
   store_name: name,
   store_description: z.string().trim().max(5000).default(""),
   category_id: name.nullable().default(null),
@@ -26,8 +39,18 @@ const fields = z.object({
   display_order: z.number().int().nonnegative().safe().default(0),
   featured: z.boolean().default(false),
 });
+const fields = legacyFields.extend(managedFields);
 const create = identity.merge(fields).strict();
 const createDraft = create.extend({ publish_status: z.literal("draft").optional() });
+const managedInput = fields
+  .omit({ image_url: true })
+  .extend({
+    category_id: z
+      .enum(["cosmetics", "baby_supplies", "vitamins_supplements"])
+      .nullable()
+      .default(null),
+  })
+  .strict();
 const patch = fields
   .partial()
   .extend({
@@ -64,7 +87,7 @@ function fail(status: number, message: string) {
 }
 
 // Only a pre-provisioned administrator token is trusted, never identity headers.
-function admin(request: Request, config: string) {
+export function catalogAdminIdentity(request: Request, config: string) {
   const token = /^Bearer ([A-Za-z0-9_-]{43,128})$/.exec(request.headers.get("authorization") || "");
   if (!token) return null;
   const digest = createHash("sha256").update(token[1]!).digest();
@@ -107,9 +130,11 @@ async function atomic(file: string, records: CatalogItem[]) {
   }
 }
 
-function catalogRoot() {
-  return process.env["STORE_CATALOG_STORAGE_PATH"] ||
-    (process.env["NODE_ENV"] === "development" ? path.resolve(".data/store-catalog-dev") : "");
+export function catalogRoot() {
+  return (
+    process.env["STORE_CATALOG_STORAGE_PATH"] ||
+    (process.env["NODE_ENV"] === "development" ? path.resolve(".data/store-catalog-dev") : "")
+  );
 }
 
 export function readStoreCatalog(root = catalogRoot()) {
@@ -121,6 +146,15 @@ export function createCatalogHandler(
   root = catalogRoot(),
   credentials = process.env["STORE_CATALOG_ADMINS"] || "",
 ) {
+  return catalogHandler(root, credentials);
+}
+
+// Both interfaces share one lock, revision check and atomic snapshot writer.
+export function catalogHandler(
+  root: string,
+  credentials: string,
+  lookup?: (itemNo: number) => Promise<{ item_no: number; internal_item_name: string } | null>,
+) {
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     const match = /^\/api\/store\/catalog(?:\/([^/]+)(?:\/(publish|hide))?)?$/.exec(url.pathname);
@@ -130,7 +164,7 @@ export function createCatalogHandler(
     const method = request.method;
     try {
       if (!credentials || !path.isAbsolute(root)) return fail(503, "إدارة الكتالوج غير مهيأة");
-      const actor = admin(request, credentials);
+      const actor = catalogAdminIdentity(request, credentials);
       if (!actor) return fail(403, "يلزم تفويض مسؤول الكتالوج");
       const file = path.join(root, "catalog.json");
       if (method === "GET" && !action) {
@@ -161,6 +195,27 @@ export function createCatalogHandler(
           return fail(400, "بيانات غير صالحة");
         }
       }
+      if (lookup && id && !request.headers.has("if-match")) return fail(428, "يلزم إصدار المنتج");
+      if (lookup && action === "publish" && request.headers.get("x-review-confirmed") !== "true")
+        return fail(400, "يلزم تأكيد المراجعة");
+      if (lookup && !id) {
+        const parsed = managedInput
+          .extend({ item_no: identity.shape.item_no.max(2147483647) })
+          .safeParse(input);
+        if (!parsed.success) return fail(400, "بيانات غير صالحة");
+        const item = await lookup(parsed.data.item_no);
+        if (!item || item.item_no !== parsed.data.item_no) return fail(404, "الصنف غير موجود");
+        input = { ...parsed.data, internal_item_name: item.internal_item_name };
+      }
+      if (lookup && id && !action && !managedInput.partial().safeParse(input).success)
+        return fail(400, "بيانات غير صالحة");
+      if (
+        !lookup &&
+        input &&
+        typeof input === "object" &&
+        ("image_refs" in input || "usage_instructions" in input)
+      )
+        return fail(400, "حقول غير مدعومة");
       await mkdir(root, { recursive: true });
       const lock = file + ".lock";
       try {
@@ -205,6 +260,12 @@ export function createCatalogHandler(
           };
           if (action) {
             const publish = action === "publish";
+            if (
+              lookup &&
+              publish &&
+              (!next.category_id || !Object.hasOwn(storeCategories, next.category_id))
+            )
+              return fail(400, "اختر فئة متاحة للنشر");
             if (publish && (next.approved_store_price === null || !next.price_unit_label))
               return fail(400, "حدد سعر المتجر المعتمد ووحدته قبل النشر");
             next.publish_status = publish ? "published" : "hidden";
@@ -222,6 +283,7 @@ export function createCatalogHandler(
                 parsed.data.publish_status ??
                 (previous.publish_status === "published" ? "draft" : previous.publish_status),
             });
+            if (lookup) next.publish_status = "draft";
           }
         }
         if (rows.length) await atomic(file + ".bak", rows);
