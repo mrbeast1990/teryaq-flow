@@ -13,6 +13,11 @@ const itemRow = z.object({
   itemId: z.number().int().positive().max(2147483647),
   itemName: z.string().trim().min(1).max(200),
   barcode: z.string().nullable(),
+  currentQuantity: z.number().finite().nullish(),
+  formattedQuantity: z.string().trim().min(1).nullish(),
+  packSize: z.number().finite().positive().nullish(),
+  unitName: z.string().trim().min(1).nullish(),
+  salePrice: z.number().finite().nullish(),
 });
 const availability = { status: "unknown" } as const;
 
@@ -51,7 +56,18 @@ export function accountingSearch(
       item_no: row.itemId,
       internal_item_name: row.itemName,
       barcode: row.barcode,
-      availability,
+      reference_price: row.salePrice ?? null,
+      unit_name: row.unitName ?? null,
+      pack_size: row.packSize ?? null,
+      availability:
+        row.currentQuantity == null
+          ? availability
+          : {
+              status: "recorded" as const,
+              quantity: row.currentQuantity,
+              formatted_quantity: row.formattedQuantity ?? null,
+              basis: "after_reservations_including_expired" as const,
+            },
     }));
   };
 }
@@ -141,7 +157,7 @@ export function createStoreAdminHandler(
         if (id > 2147483647) return invalid();
         const selected = await lookup(id);
         if (!selected) return missing();
-        return reply(200, item[2] ? { item_no: id, availability } : { item: selected });
+        return reply(200, item[2] ? selected : { item: selected });
       }
       const product = /^\/products(?:\/([a-f0-9-]{36})(?:\/(publish|hide))?)?$/.exec(path);
       if (!product) return missing();

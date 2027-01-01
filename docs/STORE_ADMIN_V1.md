@@ -30,8 +30,8 @@ generic Connector API, and verify authentication and cache behavior end to end.
 | Route | Result |
 | --- | --- |
 | GET /items?q=term | `{items:[...]}`: name, listed barcode or item number |
-| GET /items/:item_no | `{item:{item_no,internal_item_name,barcode,availability}}` |
-| GET /items/:item_no/stock | `{item_no,availability:{"status":"unknown"}}` |
+| GET /items/:item_no | `{item: selection}` |
+| GET /items/:item_no/stock | Same selection object, unwrapped |
 | GET /categories | `{categories:{cosmetics,baby_supplies,vitamins_supplements}}` with Arabic labels |
 | GET /products?status=draft | `{products:[...]}`, optional exact status: draft, published, hidden, coming_soon |
 | GET /products/:id | `{product:...}` for review or preview, including drafts |
@@ -69,9 +69,16 @@ across a switch away and back; an atomic source identifier in the search
 response would be required for that guarantee. Search is capped at 80 and
 uses the Connector's selected name and barcode, not all alternate barcodes.
 Exact detail lookup selects only the requested item number, not a fuzzy match.
-The Connector's aggregate quantity does not establish sellable stock per
-verified unit and expiry. Until a source-bound, unit-aware availability read
-is available, show unknown, not zero. No reservations, orders or stock writes.
+Each item selection includes `item_no`, `internal_item_name`, `barcode`,
+`unit_name`, `pack_size`, `reference_price` and `availability`. Use the
+Connector's values without conversion. Show reference_price as «السعر المرجعي
+من المحاسب» (maximum Charge_Value), never as the approved retail price.
+Missing values are null. For known quantities, availability is
+`{"status":"recorded","quantity":30,"formatted_quantity":"2 علبة + 6 وحدة","basis":"after_reservations_including_expired"}`.
+Label this as recorded stock after reservations, including expired stock,
+not sellable availability. Missing quantity returns `{"status":"unknown"}`;
+failed source reads return 503. Catalog product responses and customer v1
+remain unchanged. No reservations, orders or stock writes.
 
 ## Lovable-owned image and generation contracts
 

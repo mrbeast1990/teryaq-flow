@@ -88,12 +88,30 @@ test("search uses only fixed loopback reads, validates source and projects selec
             itemName: "صنف",
             barcode: "00100",
             currentQuantity: 30,
+            rawQuantityInSmallUnits: 30,
+            packSize: 12,
+            packageQuantity: 2,
+            remainingUnits: 6,
+            formattedQuantity: "2 علبة + 6 وحدة",
+            unitName: "علبة",
             purchasePrice: 5,
             supplier: "private",
             salePrice: 777,
           },
         ]
       : [];
+    if (q === "42") rows.unshift({ ...rows[0], itemId: 142, currentQuantity: 7, salePrice: 1 });
+    if (q === "44")
+      rows.push({
+        itemId: 44,
+        itemName: "Unknown",
+        barcode: null,
+        currentQuantity: null,
+        salePrice: null,
+      });
+    if (q === "45")
+      rows.push({ itemId: 45, itemName: "Zero", barcode: null, currentQuantity: 0, salePrice: 0 });
+    if (q === "46") return new Response("offline", { status: 503 });
     return Response.json({ ...header, rows });
   };
   const handler = createStoreAdminHandler(
@@ -107,17 +125,30 @@ test("search uses only fixed loopback reads, validates source and projects selec
     item_no: 42,
     internal_item_name: "صنف",
     barcode: "00100",
-    availability: { status: "unknown" },
+    unit_name: "علبة",
+    pack_size: 12,
+    reference_price: 777,
+    availability: {
+      status: "recorded",
+      quantity: 30,
+      formatted_quantity: "2 علبة + 6 وحدة",
+      basis: "after_reservations_including_expired",
+    },
   };
   for (const q of ["42", "00100", "صنف"]) {
     const r = await handler(request("/items?q=" + encodeURIComponent(q)));
-    assert.deepEqual(await r.json(), { items: [expected] });
+    const { items } = await r.json();
+    assert.deepEqual(items.at(-1), expected);
   }
   assert.deepEqual(await (await handler(request("/items/42"))).json(), { item: expected });
-  assert.deepEqual(await (await handler(request("/items/42/stock"))).json(), {
-    item_no: 42,
-    availability: { status: "unknown" },
-  });
+  assert.deepEqual(await (await handler(request("/items/42/stock"))).json(), expected);
+  const unknown = await (await handler(request("/items/44/stock"))).json();
+  assert.deepEqual(unknown.availability, { status: "unknown" });
+  assert.equal(unknown.reference_price, null);
+  const zero = await (await handler(request("/items/45/stock"))).json();
+  assert.equal(zero.availability.quantity, 0);
+  assert.equal(zero.reference_price, 0);
+  assert.equal((await handler(request("/items/46/stock"))).status, 503);
   assert.equal((await handler(request("/items/43"))).status, 404);
   assert.equal((await handler(request("/items?q=%25"))).status, 400);
   assert.equal((await handler(request("/items/42", "POST"))).status, 405);
